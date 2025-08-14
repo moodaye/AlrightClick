@@ -3,7 +3,6 @@ Mouse Controller Module
 Handles mouse automation for clicking detected OK buttons.
 """
 
-import pyautogui
 import time
 import logging
 from typing import Tuple, List
@@ -17,12 +16,19 @@ class MouseController:
         self.last_click_time = 0
         self.click_count = 0
         self.minute_start_time = time.time()
-        
-        # Configure pyautogui
-        pyautogui.FAILSAFE = True  # Move mouse to top-left corner to abort
-        pyautogui.PAUSE = config.CLICK_DELAY
+        self._pyautogui = None
         
         logging.info("Mouse controller initialized")
+    
+    def _get_pyautogui(self):
+        """Lazy import pyautogui to avoid X11 issues at module level."""
+        if self._pyautogui is None:
+            import pyautogui
+            self._pyautogui = pyautogui
+            # Configure pyautogui settings
+            self._pyautogui.FAILSAFE = True
+            self._pyautogui.PAUSE = config.CLICK_DELAY
+        return self._pyautogui
     
     def click_button(self, x: int, y: int) -> bool:
         """
@@ -48,6 +54,7 @@ class MouseController:
                 return False
             
             # Safety check: coordinates are within screen bounds
+            pyautogui = self._get_pyautogui()
             screen_width, screen_height = pyautogui.size()
             if not (0 <= x <= screen_width and 0 <= y <= screen_height):
                 logging.error(f"Click coordinates ({x}, {y}) are outside screen bounds")
@@ -72,10 +79,11 @@ class MouseController:
             logging.info(f"Successfully clicked at ({x}, {y})")
             return True
             
-        except pyautogui.FailSafeException:
-            logging.info("PyAutoGUI fail-safe triggered, stopping clicks")
-            return False
         except Exception as e:
+            # Handle FailSafeException and other pyautogui exceptions
+            if "FailSafe" in str(type(e)):
+                logging.info("PyAutoGUI fail-safe triggered, stopping clicks")
+                return False
             logging.error(f"Failed to click at ({x}, {y}): {e}")
             return False
     
@@ -134,7 +142,9 @@ class MouseController:
         Returns:
             Tuple of (x, y) coordinates
         """
-        return pyautogui.position()
+        pyautogui = self._get_pyautogui()
+        pos = pyautogui.position()
+        return (int(pos.x), int(pos.y))
     
     def move_mouse(self, x: int, y: int, duration: float = 0.1):
         """
@@ -146,6 +156,7 @@ class MouseController:
             duration: Time to take for the movement
         """
         try:
+            pyautogui = self._get_pyautogui()
             pyautogui.moveTo(x, y, duration=duration)
         except Exception as e:
             logging.error(f"Failed to move mouse to ({x}, {y}): {e}")

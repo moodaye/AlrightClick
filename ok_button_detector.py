@@ -5,7 +5,6 @@ Handles computer vision operations for detecting OK buttons on screen.
 
 import cv2
 import numpy as np
-import pyautogui
 import logging
 from typing import List, Tuple, Optional
 from templates.ok_button_template import OKButtonTemplate
@@ -25,12 +24,19 @@ class OKButtonDetector:
                                       min(config.MAX_CONFIDENCE_THRESHOLD, confidence_threshold))
         self.template_manager = OKButtonTemplate()
         self.last_screenshot = None
-        
-        # Disable pyautogui failsafe for automation
-        pyautogui.FAILSAFE = True
-        pyautogui.PAUSE = config.CLICK_DELAY
+        self._pyautogui = None
         
         logging.info(f"OK Button Detector initialized with confidence threshold: {self.confidence_threshold}")
+    
+    def _get_pyautogui(self):
+        """Lazy import pyautogui to avoid X11 issues at module level."""
+        if self._pyautogui is None:
+            import pyautogui
+            self._pyautogui = pyautogui
+            # Configure pyautogui settings
+            self._pyautogui.FAILSAFE = True
+            self._pyautogui.PAUSE = config.CLICK_DELAY
+        return self._pyautogui
     
     def capture_screen(self) -> np.ndarray:
         """
@@ -41,6 +47,7 @@ class OKButtonDetector:
         """
         try:
             # Capture screenshot using pyautogui
+            pyautogui = self._get_pyautogui()
             screenshot = pyautogui.screenshot()
             
             # Convert PIL image to OpenCV format

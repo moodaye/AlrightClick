@@ -52,7 +52,7 @@ class OKButtonDetectorGUI:
         """Create and arrange GUI widgets."""
         # Main frame
         main_frame = ttk.Frame(self.root, padding="10")
-        main_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        main_frame.grid(row=0, column=0, sticky="nsew")
         
         # Configure grid weights
         self.root.columnconfigure(0, weight=1)
@@ -67,7 +67,7 @@ class OKButtonDetectorGUI:
         
         # Controls frame
         controls_frame = ttk.LabelFrame(main_frame, text="Controls", padding="10")
-        controls_frame.grid(row=1, column=0, sticky=(tk.W, tk.E), pady=(0, 10))
+        controls_frame.grid(row=1, column=0, sticky="ew", pady=(0, 10))
         controls_frame.columnconfigure(1, weight=1)
         
         # Confidence threshold
@@ -76,7 +76,7 @@ class OKButtonDetectorGUI:
         confidence_scale = ttk.Scale(controls_frame, from_=config.MIN_CONFIDENCE_THRESHOLD, 
                                    to=config.MAX_CONFIDENCE_THRESHOLD, 
                                    variable=self.confidence_var, orient=tk.HORIZONTAL)
-        confidence_scale.grid(row=0, column=1, sticky=(tk.W, tk.E), padx=(10, 0))
+        confidence_scale.grid(row=0, column=1, sticky="ew", padx=(10, 0))
         
         # Confidence value label
         self.confidence_label = ttk.Label(controls_frame, 
@@ -102,7 +102,7 @@ class OKButtonDetectorGUI:
         
         # Status frame
         status_frame = ttk.LabelFrame(main_frame, text="Status", padding="10")
-        status_frame.grid(row=2, column=0, sticky=(tk.W, tk.E), pady=(0, 10))
+        status_frame.grid(row=2, column=0, sticky="ew", pady=(0, 10))
         status_frame.columnconfigure(1, weight=1)
         
         # Status label
@@ -121,13 +121,13 @@ class OKButtonDetectorGUI:
         
         # Log frame
         log_frame = ttk.LabelFrame(main_frame, text="Log", padding="10")
-        log_frame.grid(row=3, column=0, sticky=(tk.W, tk.E, tk.N, tk.S), pady=(0, 10))
+        log_frame.grid(row=3, column=0, sticky="nsew", pady=(0, 10))
         log_frame.columnconfigure(0, weight=1)
         log_frame.rowconfigure(0, weight=1)
         
         # Log text area
         self.log_text = scrolledtext.ScrolledText(log_frame, height=8, state=tk.DISABLED)
-        self.log_text.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        self.log_text.grid(row=0, column=0, sticky="nsew")
         
         # Clear log button
         clear_log_button = ttk.Button(log_frame, text="Clear Log", 
