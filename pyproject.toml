@@ -7,4 +7,5 @@ dependencies = [
     "numpy>=2.3.2",
     "opencv-python>=4.11.0.86",
     "pyautogui>=0.9.54",
+    "pytesseract>=0.3.13",
 ]

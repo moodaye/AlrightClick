@@ -4,7 +4,7 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
-packages = ["libGL", "libGLU", "scrot", "xvfb-run", "xorg.xorgserver", "xorg.xf86videoati", "imagemagick"]
+packages = ["imagemagick", "libGL", "libGLU", "scrot", "tesseract", "xorg.xf86videoati", "xorg.xorgserver", "xvfb-run"]
 
 [workflows]
 runButton = "Project"

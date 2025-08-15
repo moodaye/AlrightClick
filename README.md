@@ -1,6 +1,6 @@
 # OK Button Auto-Clicker
 
-A desktop application that automatically detects and clicks "OK" buttons on your screen using computer vision and mouse automation.
+A desktop application that automatically detects and clicks the word "OK" on your screen using text recognition (OCR) and mouse automation.
 
 ## Quick Start
 
@@ -22,7 +22,7 @@ python test_dialog.py
 
 ## Features
 
-- 🎯 **Smart Detection**: Uses computer vision to find OK buttons
+- 🎯 **Smart Detection**: Uses text recognition (OCR) to find the word "OK"
 - 🖱️ **Safe Automation**: Built-in safety features and rate limiting
 - ⚙️ **Adjustable Settings**: Customizable confidence threshold
 - 📊 **Real-time Logging**: Monitor all detection and click activity
@@ -39,7 +39,8 @@ python test_dialog.py
 
 - Python 3.8+
 - Windows, macOS, or Linux
-- Dependencies: OpenCV, PyAutoGUI, Pillow, NumPy
+- Dependencies: OpenCV, PyAutoGUI, Pillow, NumPy, PyTesseract
+- System: Tesseract OCR engine
 
 ## Files
 

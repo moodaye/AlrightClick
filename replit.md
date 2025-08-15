@@ -7,6 +7,10 @@ This is a complete desktop automation application that uses computer vision to d
 ## Recent Changes (August 2025)
 
 - ✅ Complete application built and tested
+- ✅ **MAJOR CHANGE**: Switched from template matching to OCR-based text detection
+- ✅ Added PyTesseract for text recognition to find the word "OK"
+- ✅ Enhanced test dialog with multiple OK text styles for OCR testing
+- ✅ Updated installation system to include Tesseract OCR requirements
 - ✅ Added comprehensive installation system with `install.py` script
 - ✅ Created setup documentation (`SETUP.md`, `README.md`)
 - ✅ Fixed X11 display issues for cloud environments
@@ -28,13 +32,15 @@ The application follows a modular desktop architecture pattern with separation o
 - **Mouse Automation**: Controlled mouse interaction layer (`mouse_controller.py`) with safety mechanisms
 - **Template Management**: Dynamic template generation system for various OK button styles and sizes
 
-### Computer Vision Pipeline
-The detection system uses template matching with multiple pre-generated templates:
+### OCR Text Recognition Pipeline
+The detection system uses text recognition to find the word "OK":
 
 - Captures screenshots using pyautogui
-- Applies OpenCV template matching with configurable confidence thresholds
-- Supports multiple button styles (different sizes, fonts, borders)
-- Implements grayscale conversion for improved matching accuracy
+- Applies image preprocessing (contrast enhancement, thresholding) for better OCR
+- Uses Tesseract OCR engine to extract text from screen regions
+- Searches specifically for the word "OK" in detected text
+- Configurable confidence thresholds for text recognition accuracy
+- Supports multiple text styles and backgrounds through image preprocessing
 
 ### Safety and Rate Limiting
 Built-in safety mechanisms prevent automation abuse:

@@ -67,14 +67,20 @@ def check_system_requirements():
     print(f"Operating System: {system}")
     
     if system == "Linux":
-        print("📋 Linux detected. You may need to install additional packages:")
-        print("   sudo apt-get install scrot python3-tk python3-dev")
+        print("📋 Linux detected. You need to install additional packages:")
+        print("   sudo apt-get install tesseract-ocr tesseract-ocr-eng scrot python3-tk python3-dev")
         print("   (or equivalent for your distribution)")
+        print("   For Fedora/RHEL: sudo dnf install tesseract scrot tkinter python3-devel")
     elif system == "Darwin":  # macOS
-        print("📋 macOS detected. You may need to grant accessibility permissions.")
+        print("📋 macOS detected. Install Tesseract OCR:")
+        print("   brew install tesseract")
+        print("   You may also need to grant accessibility permissions:")
         print("   Go to: System Preferences > Security & Privacy > Privacy > Accessibility")
     elif system == "Windows":
-        print("📋 Windows detected. No additional setup required.")
+        print("📋 Windows detected. Install Tesseract OCR:")
+        print("   Download from: https://github.com/UB-Mannheim/tesseract/wiki")
+        print("   Or use: winget install UB-Mannheim.TesseractOCR")
+        print("   Make sure tesseract.exe is in your PATH")
     
     return True
 

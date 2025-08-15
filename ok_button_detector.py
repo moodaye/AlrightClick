@@ -1,32 +1,35 @@
 """
 OK Button Detection Module
-Handles computer vision operations for detecting OK buttons on screen.
+Handles text recognition operations for detecting the word "OK" on screen.
 """
 
 import cv2
 import numpy as np
 import logging
+import pytesseract
+import re
 from typing import List, Tuple, Optional
-from templates.ok_button_template import OKButtonTemplate
 import config
 
 class OKButtonDetector:
-    """Class to detect OK buttons on screen using computer vision."""
+    """Class to detect the word 'OK' on screen using text recognition (OCR)."""
     
     def __init__(self, confidence_threshold: float = config.DEFAULT_CONFIDENCE_THRESHOLD):
         """
-        Initialize the OK button detector.
+        Initialize the OK text detector.
         
         Args:
-            confidence_threshold: Minimum confidence for button detection (0.0-1.0)
+            confidence_threshold: Minimum confidence for text detection (0.0-1.0)
         """
         self.confidence_threshold = max(config.MIN_CONFIDENCE_THRESHOLD, 
                                       min(config.MAX_CONFIDENCE_THRESHOLD, confidence_threshold))
-        self.template_manager = OKButtonTemplate()
         self.last_screenshot = None
         self._pyautogui = None
         
-        logging.info(f"OK Button Detector initialized with confidence threshold: {self.confidence_threshold}")
+        # Configure Tesseract for better OCR results
+        self.tesseract_config = '--psm 6 -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+        
+        logging.info(f"OK Text Detector initialized with confidence threshold: {self.confidence_threshold}")
     
     def _get_pyautogui(self):
         """Lazy import pyautogui to avoid X11 issues at module level."""
@@ -121,63 +124,100 @@ class OKButtonDetector:
     
     def detect_ok_buttons(self, screenshot: Optional[np.ndarray] = None) -> List[Tuple[int, int, float]]:
         """
-        Detect OK buttons in the screenshot.
+        Detect the word "OK" in the screenshot using OCR.
         
         Args:
             screenshot: Optional screenshot to analyze. If None, captures new screenshot.
             
         Returns:
-            List of tuples containing (x, y, confidence) for each detected button
+            List of tuples containing (x, y, confidence) for each detected "OK" text
         """
         if screenshot is None:
             screenshot = self.capture_screen()
         
-        # Convert to grayscale for template matching
-        gray_screenshot = cv2.cvtColor(screenshot, cv2.COLOR_BGR2GRAY)
-        
         detected_buttons = []
-        templates = self.template_manager.get_templates()
         
-        for template in templates:
-            try:
-                # Perform template matching
-                result = cv2.matchTemplate(gray_screenshot, template, cv2.TM_CCOEFF_NORMED)
-                
-                # Find locations where the match confidence is above threshold
-                locations = np.where(result >= self.confidence_threshold)
-                
-                # Get template dimensions
-                template_height, template_width = template.shape
-                
-                # Process each match
-                for pt in zip(*locations[::-1]):  # Switch x and y coordinates
-                    x, y = pt
-                    confidence = result[y, x]
+        try:
+            # Convert to grayscale for better OCR performance
+            gray_screenshot = cv2.cvtColor(screenshot, cv2.COLOR_BGR2GRAY)
+            
+            # Apply image preprocessing to improve OCR accuracy
+            # 1. Increase contrast
+            clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
+            enhanced = clahe.apply(gray_screenshot)
+            
+            # 2. Apply different thresholding methods to catch various text styles
+            processed_images = []
+            
+            # Binary threshold
+            _, binary = cv2.threshold(enhanced, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            processed_images.append(("binary", binary))
+            
+            # Inverted binary threshold (for white text on dark background)
+            _, binary_inv = cv2.threshold(enhanced, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+            processed_images.append(("binary_inv", binary_inv))
+            
+            # Adaptive threshold
+            adaptive = cv2.adaptiveThreshold(enhanced, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)
+            processed_images.append(("adaptive", adaptive))
+            
+            all_detections = []
+            
+            # Run OCR on each processed image
+            for method_name, processed_img in processed_images:
+                try:
+                    # Use Tesseract to get detailed text information
+                    data = pytesseract.image_to_data(processed_img, config=self.tesseract_config, output_type=pytesseract.Output.DICT)
                     
-                    # Calculate center of the button
-                    center_x = x + template_width // 2
-                    center_y = y + template_height // 2
-                    
-                    # Check if this detection is too close to existing ones (avoid duplicates)
-                    is_duplicate = False
-                    for existing_x, existing_y, _ in detected_buttons:
-                        distance = np.sqrt((center_x - existing_x)**2 + (center_y - existing_y)**2)
-                        if distance < 30:  # Minimum distance between detections
-                            is_duplicate = True
-                            break
-                    
-                    if not is_duplicate:
-                        detected_buttons.append((center_x, center_y, confidence))
-                        logging.info(f"OK button detected at ({center_x}, {center_y}) with confidence {confidence:.3f}")
+                    # Look for "OK" text in the OCR results
+                    for i in range(len(data['text'])):
+                        text = data['text'][i].strip().upper()
+                        confidence = float(data['conf'][i])
+                        
+                        # Check if this text matches "OK" and has sufficient confidence
+                        if text == "OK" and confidence >= (self.confidence_threshold * 100):
+                            x = data['left'][i]
+                            y = data['top'][i]
+                            width = data['width'][i]
+                            height = data['height'][i]
+                            
+                            # Calculate center of the detected text
+                            center_x = x + width // 2
+                            center_y = y + height // 2
+                            
+                            # Normalize confidence to 0-1 range
+                            normalized_confidence = confidence / 100.0
+                            
+                            all_detections.append((center_x, center_y, normalized_confidence, method_name))
+                            logging.info(f"'OK' text detected at ({center_x}, {center_y}) with confidence {normalized_confidence:.3f} using {method_name}")
                 
-            except Exception as e:
-                logging.warning(f"Template matching failed for one template: {e}")
-                continue
+                except Exception as e:
+                    logging.warning(f"OCR failed for {method_name} method: {e}")
+                    continue
+            
+            # Remove duplicate detections (same location detected by multiple methods)
+            unique_detections = []
+            for center_x, center_y, confidence, method in all_detections:
+                is_duplicate = False
+                for existing_x, existing_y, _, _ in unique_detections:
+                    distance = np.sqrt((center_x - existing_x)**2 + (center_y - existing_y)**2)
+                    if distance < 50:  # Minimum distance between detections
+                        is_duplicate = True
+                        break
+                
+                if not is_duplicate:
+                    unique_detections.append((center_x, center_y, confidence, method))
+            
+            # Convert to the expected format (without method name)
+            detected_buttons = [(x, y, conf) for x, y, conf, _ in unique_detections]
+            
+            # Sort by confidence (highest first)
+            detected_buttons.sort(key=lambda x: x[2], reverse=True)
+            
+        except Exception as e:
+            logging.error(f"OCR detection failed: {e}")
         
-        # Sort by confidence (highest first)
-        detected_buttons.sort(key=lambda x: x[2], reverse=True)
-        
-        logging.info(f"Total OK buttons detected: {len(detected_buttons)}")
+        logging.info(f"Total 'OK' text instances detected: {len(detected_buttons)}")
         return detected_buttons
     
     def set_confidence_threshold(self, threshold: float):

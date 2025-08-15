@@ -1,6 +1,6 @@
 # OK Button Auto-Clicker - Setup Guide
 
-This desktop application detects and automatically clicks OK buttons on your screen using computer vision.
+This desktop application detects and automatically clicks the word "OK" on your screen using text recognition (OCR).
 
 ## System Requirements
 
@@ -26,15 +26,19 @@ pip install opencv-python>=4.8.0
 pip install pyautogui>=0.9.54
 pip install Pillow>=9.2.0
 pip install numpy>=1.24.0
+pip install pytesseract>=0.3.10
 ```
 
 ### 3. Platform-Specific Setup
 
 **Windows:**
-- No additional setup required
+- Install Tesseract OCR from: https://github.com/UB-Mannheim/tesseract/wiki
+- Or use: `winget install UB-Mannheim.TesseractOCR`
+- Make sure tesseract.exe is in your PATH
 - Windows Defender might flag the app - add it to exceptions if needed
 
 **macOS:**
+- Install Tesseract OCR: `brew install tesseract`
 - Grant accessibility permissions when prompted
 - Go to System Preferences > Security & Privacy > Privacy > Accessibility
 - Add Terminal or your Python interpreter to the list
@@ -42,9 +46,9 @@ pip install numpy>=1.24.0
 **Linux:**
 - Install additional packages:
 ```bash
-sudo apt-get install scrot python3-tk python3-dev
+sudo apt-get install tesseract-ocr tesseract-ocr-eng scrot python3-tk python3-dev
 # OR on Fedora/RHEL:
-sudo dnf install scrot tkinter python3-devel
+sudo dnf install tesseract scrot tkinter python3-devel
 ```
 
 ## Running the Application
